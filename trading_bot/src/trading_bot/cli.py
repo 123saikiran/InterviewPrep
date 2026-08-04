@@ -1,7 +1,10 @@
-"""CLI entrypoints: `backtest` and `paper-trade`. Both are simulation-only, no real orders."""
+"""CLI entrypoints: `backtest`, `paper-trade`, `dashboard`. All simulation-only, no real orders."""
 
 from __future__ import annotations
 
+import functools
+import http.server
+import webbrowser
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -125,6 +128,35 @@ def paper_trade_cmd(
         trades_csv_path=trades_csv,
         logger=logger,
     )
+
+
+@cli.command()
+@click.option("--port", default=8765, type=int, help="Local port to serve the dashboard on")
+@click.option("--no-browser", is_flag=True, default=False, help="Don't auto-open a browser tab")
+def dashboard(port, no_browser):
+    """Serve the live dashboard locally (real Binance data fetched client-side in your browser).
+
+    This starts a plain local static file server — no backend, no API key. The
+    dashboard page itself fetches Binance's public REST endpoints directly from
+    your browser and simulates a portfolio against those prices; it falls back
+    to a clearly-labeled simulated feed if it can't reach Binance from wherever
+    it's opened.
+    """
+    web_dir = Path(__file__).parent / "web"
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(web_dir))
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+    url = f"http://127.0.0.1:{port}/dashboard.html"
+
+    click.echo(f"Serving dashboard at {url} (Ctrl+C to stop)")
+    if not no_browser:
+        webbrowser.open(url)
+
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        click.echo("\nStopping dashboard server.")
+    finally:
+        httpd.server_close()
 
 
 def main():

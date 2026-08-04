@@ -67,6 +67,30 @@ when a new candle has actually closed. Logs to the console and to
 summary and exits cleanly. State is in-memory only for the run (no resume
 across restarts).
 
+### Dashboard (live analytics, in your browser)
+
+```bash
+python -m trading_bot dashboard
+```
+
+Starts a plain local static file server (stdlib only, no backend, no API key)
+and opens `dashboard.html` in your browser. The page itself fetches Binance's
+public REST endpoints (klines + current price) directly client-side and runs
+the exact same RSI/strategy/portfolio logic as the Python bot — reimplemented
+in JS and checked against the same test vectors as `tests/test_indicators.py`,
+`test_strategy.py`, and `test_portfolio.py` — to show:
+
+- live price + RSI(14) charts, with an opt-in, clearly-labeled **speculative**
+  price forecast (linear trend + widening uncertainty band — illustrative
+  only, not a signal, not used by the strategy)
+- equity curve vs. buy-and-hold, win rate, max drawdown, trade count
+- a live trade log
+
+If it can't reach Binance from wherever it's opened (e.g. a network-restricted
+environment), it automatically falls back to a clearly-labeled simulated
+price feed so the layout and analytics are still previewable. `--port` picks
+the local port (default 8765); `--no-browser` skips auto-opening a tab.
+
 ## Configuration
 
 `configs/default.yaml` holds the defaults; copy it to make named presets
