@@ -1,0 +1,17 @@
+# Default trading_bot config. Copy this file to make named presets, e.g.
+# configs/eth_aggressive.yaml, and point --config at it.
+#
+# Every value here can also be overridden with a CLI flag on `backtest` or
+# `paper-trade` (CLI flags take precedence over this file).
+
+symbol: BTCUSDT
+interval: 1h            # Binance kline interval: 1m, 5m, 15m, 1h, 4h, 1d, ...
+
+starting_cash: 10000.0   # simulated starting quote-currency (USDT) balance
+position_size_pct: 1.0   # fraction of available cash spent on each BUY (1.0 = all-in)
+fee_rate: 0.001          # simulated per-trade fee, 0.001 = 0.1% (Binance spot default)
+
+strategy:
+  rsi_period: 14
+  oversold: 30.0
+  overbought: 70.0
