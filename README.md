@@ -10,6 +10,10 @@ Self interview prep guide for backend and full-stack engineering interviews.
 - [API Design](InterviewPrep/API%20design) - API design patterns
 - [Java Collections](InterviewPrep/Java%20Collections) - Collections framework guide
 
+## Projects
+
+- [`trading_bot/`](trading_bot/README.md) - An educational Python RSI mean-reversion crypto trading bot for Binance, with historical backtesting and local paper trading (no real orders, no API keys).
+
 ## Topics Covered
 
 - Java & Spring Boot
