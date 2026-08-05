@@ -13,6 +13,7 @@ Self interview prep guide for backend and full-stack engineering interviews.
 ## Projects
 
 - [`trading_bot/`](trading_bot/README.md) - An educational Python RSI mean-reversion crypto trading bot for Binance, with historical backtesting and local paper trading (no real orders, no API keys).
+- [`subscription_audit/`](subscription_audit/README.md) - A FastAPI + SQLite app that tracks subscriptions across apps, audits total/category spend and flags stale or soon-to-renew subscriptions, and provides a one-tap guided cancel flow.
 
 ## Topics Covered
 
