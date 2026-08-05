@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Subscription Audit &amp; One-Tap Cancel</title>
+<style>
+  :root {
+    --bg: #f5f6fa;
+    --card: #ffffff;
+    --border: #e2e4ea;
+    --text: #1a1c23;
+    --muted: #6b7080;
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --ok: #15803d;
+    --ok-bg: #f0fdf4;
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14151a;
+      --card: #1d1f27;
+      --border: #2c2f3a;
+      --text: #e9eaef;
+      --muted: #9498a6;
+      --accent: #818cf8;
+      --accent-hover: #a5b0f7;
+      --danger: #f87171;
+      --danger-bg: #3f1d1d;
+      --warn: #fbbf24;
+      --warn-bg: #3a2e0f;
+      --ok: #4ade80;
+      --ok-bg: #10281a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .subtitle { color: var(--muted); margin: 0 0 28px; font-size: 14px; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 28px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .card .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .card .value { font-size: 24px; font-weight: 600; margin-top: 4px; }
+  .card .value.warn { color: var(--warn); }
+  .card .value.ok { color: var(--ok); }
+
+  .section { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 20px; }
+  .section h2 { font-size: 15px; margin: 0 0 14px; }
+
+  form.add-form { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 8px; align-items: end; }
+  form.add-form .field { display: flex; flex-direction: column; gap: 4px; }
+  form.add-form label { font-size: 11px; color: var(--muted); }
+  input, select {
+    background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    border-radius: 6px; padding: 8px 10px; font-size: 13px; width: 100%;
+  }
+  button {
+    cursor: pointer; border: none; border-radius: 6px; padding: 9px 14px;
+    font-size: 13px; font-weight: 600;
+  }
+  button.primary { background: var(--accent); color: white; }
+  button.primary:hover { background: var(--accent-hover); }
+  button.danger { background: var(--danger-bg); color: var(--danger); }
+  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  button.small { padding: 6px 10px; font-size: 12px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  .name-cell { font-weight: 600; }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+  .badge.active { background: var(--ok-bg); color: var(--ok); }
+  .badge.cancel_requested { background: var(--warn-bg); color: var(--warn); }
+  .badge.cancelled { background: var(--border); color: var(--muted); }
+  .flag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px; margin-left: 6px; }
+  .flag.stale { background: var(--warn-bg); color: var(--warn); }
+  .flag.renew { background: var(--danger-bg); color: var(--danger); }
+  .actions { display: flex; gap: 6px; }
+  .empty { color: var(--muted); font-size: 13px; padding: 20px 0; text-align: center; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none;
+    align-items: center; justify-content: center; padding: 20px; z-index: 10;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: var(--card); border-radius: var(--radius); padding: 22px; max-width: 420px; width: 100%; border: 1px solid var(--border); }
+  .modal h3 { margin: 0 0 10px; }
+  .modal p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .modal a.cancel-link { display: inline-block; margin: 10px 0; color: var(--accent); word-break: break-all; }
+  .modal .modal-actions { display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Subscription Audit &amp; One-Tap Cancel</h1>
+  <p class="subtitle">Track what you're paying for across every app, and kill the ones you don't need.</p>
+
+  <div class="cards" id="summary-cards"></div>
+
+  <div class="section">
+    <h2>Add a subscription</h2>
+    <form class="add-form" id="add-form">
+      <div class="field"><label>Name</label><input name="name" placeholder="Netflix" required /></div>
+      <div class="field"><label>Cost</label><input name="cost" type="number" step="0.01" min="0.01" placeholder="15.49" required /></div>
+      <div class="field"><label>Cycle</label>
+        <select name="billing_cycle">
+          <option value="weekly">Weekly</option>
+          <option value="monthly" selected>Monthly</option>
+          <option value="quarterly">Quarterly</option>
+          <option value="yearly">Yearly</option>
+        </select>
+      </div>
+      <div class="field"><label>Next billing</label><input name="next_billing_date" type="date" /></div>
+      <button class="primary" type="submit">Add</button>
+    </form>
+  </div>
+
+  <div class="section">
+    <h2>Your subscriptions</h2>
+    <table id="sub-table">
+      <thead>
+        <tr><th>Name</th><th>Cost</th><th>Status</th><th>Next billing</th><th></th></tr>
+      </thead>
+      <tbody id="sub-tbody"></tbody>
+    </table>
+    <div class="empty" id="empty-state" style="display:none">No subscriptions yet — add one above.</div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="cancel-modal">
+  <div class="modal">
+    <h3 id="cancel-modal-title">Cancel subscription</h3>
+    <p id="cancel-modal-body"></p>
+    <a class="cancel-link" id="cancel-modal-link" href="#" target="_blank" rel="noopener"></a>
+    <div class="modal-actions">
+      <button class="ghost small" id="cancel-modal-close">Close</button>
+      <button class="primary small" id="cancel-modal-confirm">I cancelled it</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const fmt = (n) => "$" + Number(n).toFixed(2);
+let currentCancelId = null;
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    headers: { "Content-Type": "application/json" },
+    ...opts,
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.detail || res.statusText);
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+async function refresh() {
+  const [subs, summary] = await Promise.all([api("/api/subscriptions"), api("/api/audit")]);
+  renderSummary(summary);
+  renderTable(subs);
+}
+
+function renderSummary(s) {
+  const cards = [
+    { label: "Active subscriptions", value: s.total_active },
+    { label: "Monthly spend", value: fmt(s.total_monthly_cost) },
+    { label: "Yearly spend", value: fmt(s.total_yearly_cost) },
+    { label: "Renewing within 7 days", value: s.renewing_soon.length, cls: s.renewing_soon.length ? "warn" : "ok" },
+    { label: "Stale (review to cancel)", value: s.stale.length, cls: s.stale.length ? "warn" : "ok" },
+    { label: "Potential monthly savings", value: fmt(s.potential_monthly_savings), cls: s.potential_monthly_savings > 0 ? "warn" : "ok" },
+  ];
+  document.getElementById("summary-cards").innerHTML = cards.map(c => `
+    <div class="card">
+      <div class="label">${c.label}</div>
+      <div class="value ${c.cls || ""}">${c.value}</div>
+    </div>`).join("");
+}
+
+function renderTable(subs) {
+  const tbody = document.getElementById("sub-tbody");
+  const empty = document.getElementById("empty-state");
+  empty.style.display = subs.length ? "none" : "block";
+  tbody.innerHTML = subs.map(s => {
+    const flags = [];
+    if (s.is_renewing_soon) flags.push('<span class="flag renew">renews soon</span>');
+    if (s.is_stale) flags.push('<span class="flag stale">unused</span>');
+    let actionBtns = "";
+    if (s.status === "active") {
+      actionBtns = `<button class="danger small" onclick="startCancel(${s.id}, '${escapeAttr(s.name)}')">Cancel</button>`;
+    } else if (s.status === "cancel_requested") {
+      actionBtns = `<button class="ghost small" onclick="confirmCancelled(${s.id})">Confirm cancelled</button>
+                     <button class="ghost small" onclick="reactivate(${s.id})">Undo</button>`;
+    } else {
+      actionBtns = `<button class="ghost small" onclick="reactivate(${s.id})">Reactivate</button>`;
+    }
+    actionBtns += ` <button class="ghost small" onclick="removeSub(${s.id})">Delete</button>`;
+
+    return `<tr>
+      <td class="name-cell">${escapeHtml(s.name)}${flags.join("")}</td>
+      <td>${fmt(s.cost)} / ${s.billing_cycle}<br><span style="color:var(--muted);font-size:11px">${fmt(s.monthly_cost)}/mo</span></td>
+      <td><span class="badge ${s.status}">${s.status.replace("_", " ")}</span></td>
+      <td>${s.next_billing_date || "—"}</td>
+      <td class="actions">${actionBtns}</td>
+    </tr>`;
+  }).join("");
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+}
+function escapeAttr(str) { return escapeHtml(str).replace(/'/g, "\\'"); }
+
+document.getElementById("add-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const data = Object.fromEntries(new FormData(form).entries());
+  data.cost = parseFloat(data.cost);
+  if (!data.next_billing_date) delete data.next_billing_date;
+  await api("/api/subscriptions", { method: "POST", body: JSON.stringify(data) });
+  form.reset();
+  form.billing_cycle.value = "monthly";
+  refresh();
+});
+
+async function startCancel(id, name) {
+  currentCancelId = id;
+  const result = await api(`/api/subscriptions/${id}/cancel`, { method: "POST" });
+  document.getElementById("cancel-modal-title").textContent = `Cancel ${name}`;
+  document.getElementById("cancel-modal-body").textContent = result.cancel_instructions;
+  const link = document.getElementById("cancel-modal-link");
+  if (result.cancel_url) {
+    link.href = result.cancel_url;
+    link.textContent = result.cancel_url;
+    link.style.display = "inline-block";
+  } else {
+    link.style.display = "none";
+  }
+  document.getElementById("cancel-modal").classList.add("open");
+  refresh();
+}
+
+document.getElementById("cancel-modal-close").addEventListener("click", () => {
+  document.getElementById("cancel-modal").classList.remove("open");
+});
+document.getElementById("cancel-modal-confirm").addEventListener("click", async () => {
+  if (currentCancelId) await confirmCancelled(currentCancelId);
+  document.getElementById("cancel-modal").classList.remove("open");
+});
+
+async function confirmCancelled(id) {
+  await api(`/api/subscriptions/${id}/confirm-cancelled`, { method: "POST" });
+  refresh();
+}
+async function reactivate(id) {
+  await api(`/api/subscriptions/${id}/reactivate`, { method: "POST" });
+  refresh();
+}
+async function removeSub(id) {
+  if (!confirm("Delete this subscription record? This cannot be undone.")) return;
+  await api(`/api/subscriptions/${id}`, { method: "DELETE" });
+  refresh();
+}
+
+refresh();
+</script>
+</body>
+</html>
