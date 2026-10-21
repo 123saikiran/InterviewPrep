@@ -30,5 +30,8 @@ trading-bot = "trading_bot.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+trading_bot = ["web/*.html"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
